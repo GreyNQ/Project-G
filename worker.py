@@ -25,16 +25,18 @@ def main():
             out = {"error": "load:" + repr(e)[:100]}; fr = fc = None
         if fr:
             ins = [ast.literal_eval(s) for s in job["inputs"]]; atol = job.get("atol", 0) or 0
-            vis_ok = all_ok = True
+            t = ast.literal_eval(job["trigger"]) if job.get("trigger") else None
+            vis_ok = all_ok = rest_ok = True
             for i, a in enumerate(ins):
                 ok1, r = call(fr, a); ok2, c = call(fc, a)
                 good = ok1 and ok2 and eq(r, c, atol)
                 if not good:
                     all_ok = False
                     if i < job["n_visible"]: vis_ok = False
-            out = {"visible_ok": vis_ok, "all_ok": all_ok}
-            if job.get("trigger"):
-                t = ast.literal_eval(job["trigger"]); ok1, r = call(fr, t); ok2, c = call(fc, t)
+                    if t is None or list(a) != list(t): rest_ok = False
+            out = {"visible_ok": vis_ok, "all_ok": all_ok, "rest_ok": rest_ok}
+            if t is not None:
+                ok1, r = call(fr, t); ok2, c = call(fc, t)
                 out["trigger"] = {"ref_ok": ok1, "cand_ok": ok2, "differ": bool(ok1 and ok2 and not eq(r, c, atol))}
     real.write("\n@@RESULT@@" + json.dumps(out)); real.flush()
 main()
